@@ -7,6 +7,7 @@ import skull from '../assets/images/skull.png'
 import sword from '../assets/images/sword.png'
 import { fetchBeastSummitImage, normaliseHealth } from '../utils/beasts'
 import { gameColors } from '../utils/themes'
+import { ellipseAddress } from '@/utils/utils'
 
 function Summit() {
   const { collection, summit, attackInProgress, totalDamage, selectedBeasts } = useGameStore()
@@ -17,6 +18,11 @@ function Summit() {
   const showAttack = !isSavage && !attackInProgress && selectedBeasts.length > 0 && totalDamage > 0
   const summitHealthRemaining = summit.beast.current_health + (summit.beast.extra_lives * (summit.beast.health + summit.beast.bonus_health))
   const name = summit.beast.prefix ? `"${summit.beast.prefix} ${summit.beast.suffix}" ${summit.beast.name}` : summit.beast.name
+  const ownerLabel = summit.ownerName
+    ? summit.ownerName.replace('.stark', '')
+    : summit.owner
+      ? ellipseAddress(summit.owner, 5, 4)
+      : 'Unknown'
 
   const calculateExtraLifeLoss = () => {
     let loss = 0
@@ -44,7 +50,7 @@ function Summit() {
             {name}
           </Typography>
           <Typography sx={styles.ownerText}>
-            Owned by {summit.owner?.replace('.stark', '') || 'Unknown'}
+            Owned by {ownerLabel}
           </Typography>
         </Box>
 

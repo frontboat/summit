@@ -2,7 +2,8 @@ export interface Summit {
   beast: Beast;
   taken_at: number;
   lost_at: number;
-  owner: string;
+  owner: string | null;
+  ownerName?: string | null;
 }
 
 export interface Beast {

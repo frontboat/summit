@@ -1,6 +1,7 @@
 import { useDynamicConnector } from "@/contexts/starknet";
 import { Summit } from "@/types/game";
 import { getBeastDetails } from "@/utils/beasts";
+import { lookupAddresses } from "@cartridge/controller";
 import { getContractByName } from "@dojoengine/core";
 import { useAccount } from "@starknet-react/core";
 
@@ -121,7 +122,21 @@ export const useStarknetApi = () => {
         extra_lives: parseInt(data?.result[16], 16),
         has_claimed_starter_kit: Boolean(parseInt(data?.result[17], 16)),
         rewards_earned: parseInt(data?.result[18], 16),
+      };
+
+      const ownerRaw = data?.result[22];
+      const owner = ownerRaw === '0x0' ? null : ownerRaw;
+      let ownerName: string | null = null;
+
+      if (owner) {
+        try {
+          const lookupMap = await lookupAddresses([owner]);
+          ownerName = lookupMap.values().next().value ?? null;
+        } catch (lookupError) {
+          console.error("Failed to resolve cartridge username:", lookupError);
+        }
       }
+
       return {
         beast: {
           ...beast,
@@ -129,8 +144,9 @@ export const useStarknetApi = () => {
         },
         lost_at: parseInt(data?.result[20], 16),
         taken_at: parseInt(data?.result[21], 16),
-        owner: data?.result[23],
-      }
+        owner,
+        ownerName,
+      };
     } catch (error) {
       console.log('error', error)
     }
