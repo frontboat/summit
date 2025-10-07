@@ -6,11 +6,12 @@ export const useGameTokens = () => {
   const { currentNetworkConfig } = useDynamicConnector();
 
   const getBeastCollection = async (accountAddress: string) => {
+    const normalizedAccount = accountAddress.replace(/^0x0+/, "0x").toLowerCase();
     let q = `
       WITH tbf AS (
         SELECT tb.token_id, tb.account_address, tb.contract_address, tb.balance
         FROM token_balances tb
-        WHERE tb.account_address = '${accountAddress.replace(/^0x0+/, "0x").toLowerCase()}'
+        WHERE tb.account_address = '${normalizedAccount}'
           AND tb.contract_address = '${currentNetworkConfig.beasts.replace(/^0x0+/, "0x").toLowerCase()}'
           AND tb.balance = '0x0000000000000000000000000000000000000000000000000000000000000001'
         LIMIT 1000
@@ -108,36 +109,38 @@ export const useGameTokens = () => {
 
     let data = await sql.json()
 
-    let beasts: Beast[] = data.map((data: any) => {
-      return {
-        id: Number(data["Beast ID"]),
-        token_id: Number(data["Token ID"]),
-        name: data["Beast"],
-        level: Number(data["Level"]),
-        health: Number(data["Health"]),
-        prefix: data["Prefix"],
-        suffix: data["Suffix"],
-        power: Number(data["Power"]),
-        tier: Number(data["Tier"]),
-        type: data["Type"],
-        shiny: Number(data["Shiny"]),
-        animated: Number(data["Animated"]),
-        rank: Number(data["Rank"]),
-        adventurers_killed: Number(data["Adventurers Killed"]),
-        last_dm_death_timestamp: Number(data["Last Death Timestamp"]),
-        attack_streak: data.attack_streak || 0,
-        bonus_health: data.bonus_health || 0,
-        bonus_xp: data.bonus_xp || 0,
-        current_health: data.current_health === null ? data["Health"] : data.current_health,
-        extra_lives: data.extra_lives || 0,
-        has_claimed_starter_kit: data.has_claimed_starter_kit || 0,
-        last_death_timestamp: parseInt(data.last_death_timestamp, 16) || 0,
-        last_killed_by: data.last_killed_by || 0,
-        num_deaths: data.num_deaths || 0,
-        revival_count: data.revival_count || 0,
-        rewards_earned: parseInt(data.rewards_earned, 16) || 0,
-      }
-    })
+    let beasts: Beast[] = data
+      .filter((row: any) => (row?.account_address || "").toLowerCase() === normalizedAccount)
+      .map((data: any) => {
+        return {
+          id: Number(data["Beast ID"]),
+          token_id: Number(data["Token ID"]),
+          name: data["Beast"],
+          level: Number(data["Level"]),
+          health: Number(data["Health"]),
+          prefix: data["Prefix"],
+          suffix: data["Suffix"],
+          power: Number(data["Power"]),
+          tier: Number(data["Tier"]),
+          type: data["Type"],
+          shiny: Number(data["Shiny"]),
+          animated: Number(data["Animated"]),
+          rank: Number(data["Rank"]),
+          adventurers_killed: Number(data["Adventurers Killed"]),
+          last_dm_death_timestamp: Number(data["Last Death Timestamp"]),
+          attack_streak: data.attack_streak || 0,
+          bonus_health: data.bonus_health || 0,
+          bonus_xp: data.bonus_xp || 0,
+          current_health: data.current_health === null ? data["Health"] : data.current_health,
+          extra_lives: data.extra_lives || 0,
+          has_claimed_starter_kit: data.has_claimed_starter_kit || 0,
+          last_death_timestamp: parseInt(data.last_death_timestamp, 16) || 0,
+          last_killed_by: data.last_killed_by || 0,
+          num_deaths: data.num_deaths || 0,
+          revival_count: data.revival_count || 0,
+          rewards_earned: parseInt(data.rewards_earned, 16) || 0,
+        }
+      })
 
     return beasts
   }

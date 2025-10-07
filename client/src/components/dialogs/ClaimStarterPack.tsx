@@ -8,6 +8,7 @@ import { useGameStore } from '@/stores/gameStore';
 import { useState } from 'react';
 import { useGameDirector } from '@/contexts/GameDirector';
 import { gameColors } from '@/utils/themes';
+import { useController } from '@/contexts/controller';
 
 const POTIONS = [
   {
@@ -37,8 +38,10 @@ function ClaimStarterPack(props) {
   const { open, close } = props
   const { executeGameAction } = useGameDirector()
   const { collection } = useGameStore()
+  const { refreshCollections, refreshTokenBalances } = useController()
 
-  const unclaimedBeasts = collection.filter(beast => !beast.has_claimed_starter_kit).map(beast => beast.id)
+  const unclaimedBeasts = collection.filter(beast => !beast.has_claimed_starter_kit)
+  const unclaimedBeastTokenIds = unclaimedBeasts.map(beast => beast.token_id)
 
   const [claimInProgress, setClaimInProgress] = useState(false)
 
@@ -49,9 +52,14 @@ function ClaimStarterPack(props) {
       await executeGameAction(
         {
           type: "claim_starter_kit",
-          beastIds: unclaimedBeasts.slice(0, 150)
+          beastIds: unclaimedBeastTokenIds.slice(0, 150)
         }
       )
+
+      await Promise.all([
+        refreshCollections(),
+        refreshTokenBalances(),
+      ])
     } catch (ex) {
       console.log(ex)
     } finally {

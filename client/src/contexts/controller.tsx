@@ -24,6 +24,8 @@ export interface ControllerContext {
   logout: () => void;
   showTermsOfService: boolean;
   acceptTermsOfService: () => void;
+  refreshCollections: () => Promise<void>;
+  refreshTokenBalances: () => Promise<void>;
 }
 
 // Create a context
@@ -104,11 +106,19 @@ export const ControllerProvider = ({ children }: PropsWithChildren) => {
   }, [connector]);
 
   async function fetchBeastCollection() {
-    let collection = await getBeastCollection(account!.address);
+    if (!account?.address) {
+      return;
+    }
+
+    let collection = await getBeastCollection(account.address);
     setCollection(collection);
   }
 
   async function fetchTokenBalances() {
+    if (!account?.address) {
+      return;
+    }
+
     let balances = await getERC20Balances();
     setTokenBalances(balances);
   }
@@ -125,6 +135,8 @@ export const ControllerProvider = ({ children }: PropsWithChildren) => {
         tokenBalances,
         showTermsOfService,
         acceptTermsOfService,
+        refreshCollections: fetchBeastCollection,
+        refreshTokenBalances: fetchTokenBalances,
 
         openProfile: () => (connector as any)?.controller?.openProfile(),
         login: () =>

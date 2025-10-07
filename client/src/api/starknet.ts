@@ -292,10 +292,18 @@ export const useStarknetApi = () => {
   }
 
   const getERC20Balances = async (): Promise<ERC20Balances> => {
-    let revivePotions = currentNetworkConfig.tokens.erc20.find(token => token.name === 'REVIVE')?.address
-    let attackPotions = currentNetworkConfig.tokens.erc20.find(token => token.name === 'ATTACK')?.address
-    let extraLifePotions = currentNetworkConfig.tokens.erc20.find(token => token.name === 'EXTRA LIFE')?.address
-    let survivor = currentNetworkConfig.tokens.erc20.find(token => token.name === 'SURVIVOR')?.address
+    const revivePotions = (import.meta.env.VITE_PUBLIC_REVIVE_ERC20_ADDRESS
+      || currentNetworkConfig.tokens.erc20.find(token => token.name === 'REVIVE')?.address
+      || '').toLowerCase()
+    const attackPotions = (import.meta.env.VITE_PUBLIC_ATTACK_ERC20_ADDRESS
+      || currentNetworkConfig.tokens.erc20.find(token => token.name === 'ATTACK')?.address
+      || '').toLowerCase()
+    const extraLifePotions = (import.meta.env.VITE_PUBLIC_EXTRA_LIFE_ERC20_ADDRESS
+      || currentNetworkConfig.tokens.erc20.find(token => token.name === 'EXTRA LIFE')?.address
+      || '').toLowerCase()
+    const survivor = (import.meta.env.VITE_PUBLIC_REWARD_ERC20_ADDRESS
+      || currentNetworkConfig.tokens.erc20.find(token => token.name === 'SURVIVOR')?.address
+      || '').toLowerCase()
 
     let url = `${BLAST_URL}/builder/getWalletTokenBalances?walletAddress=${address}`
 
@@ -308,11 +316,40 @@ export const useStarknetApi = () => {
 
     const data: TokenBalancesResponse = await response.json();
 
+    const tokenBalances = Array.isArray(data?.tokenBalances) ? data.tokenBalances : [];
+
+    const balancesByAddress = tokenBalances.reduce<Record<string, string>>((acc, balance) => {
+      if (balance.contractAddress) {
+        acc[balance.contractAddress.toLowerCase()] = balance.balance;
+      }
+      return acc;
+    }, {});
+
+    const parseBalance = (address: string, decimals = 18) => {
+      if (!address) return 0;
+      const raw = balancesByAddress[address];
+      if (!raw) return 0;
+
+      try {
+        const value = BigInt(raw);
+        const divisor = 10n ** BigInt(decimals);
+        const scaled = value / divisor;
+        if (scaled > 0n) {
+          return Number(scaled);
+        }
+
+        // If scaling produced zero but there is a value, fallback to raw units (non 18-decimal tokens)
+        return Number(value);
+      } catch {
+        return 0;
+      }
+    };
+
     return {
-      revivePotions: Math.floor(Number(data.tokenBalances.find(balance => balance.contractAddress === revivePotions)?.balance || 0) / 1e18),
-      attackPotions: Math.floor(Number(data.tokenBalances.find(balance => balance.contractAddress === attackPotions)?.balance || 0) / 1e18),
-      extraLifePotions: Math.floor(Number(data.tokenBalances.find(balance => balance.contractAddress === extraLifePotions)?.balance || 0) / 1e18),
-      survivor: Math.floor(Number(data.tokenBalances.find(balance => balance.contractAddress === survivor)?.balance || 0) / 1e18),
+      revivePotions: parseBalance(revivePotions),
+      attackPotions: parseBalance(attackPotions),
+      extraLifePotions: parseBalance(extraLifePotions),
+      survivor: parseBalance(survivor),
     }
   }
 
